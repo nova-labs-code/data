@@ -1,16 +1,58 @@
+// Find layers by name
+function findLayer(name, layers) {
+    for (var i = 0; i < layers.length; i++) {
+        var layer = layers[i];
 
-var doc = app.activeDocument;
-var textLayer = null;
+        if (layer.name === name) {
+            return layer;
+        }
 
-for (var i = 0; i < doc.layers.length; i++) {
-    if (doc.layers[i].name === "Logo Text") {
-        textLayer = doc.layers[i];
-        break;
+        if (layer.layers && layer.layers.length > 0) {
+            var found = findLayer(name, layer.layers);
+            if (found) return found;
+        }
     }
+
+    return null;
 }
 
-if (!textLayer) {
-    alert("Rename your text layer to Logo Text first.");
+var doc = app.activeDocument;
+
+var flame = findLayer("Flame", doc.layers);
+var text = findLayer("Logo Text", doc.layers);
+
+if (!flame || !text) {
+    alert("Could not find the Flame or Logo Text layer.");
 } else {
-    alert("Found your logo text layer!");
+    var fb = flame.bounds;
+    var tb = text.bounds;
+
+    var flameWidth = fb[2] - fb[0];
+    var flameHeight = fb[3] - fb[1];
+
+    var textWidth = tb[2] - tb[0];
+    var textHeight = tb[3] - tb[1];
+
+    if (textWidth > 0 && textHeight > 0) {
+        var scaleX = (flameWidth / textWidth) * 100;
+        var scaleY = (flameHeight / textHeight) * 100;
+
+        text.resize(scaleX, scaleY);
+
+        // Recalculate text bounds after resizing
+        var newBounds = text.bounds;
+
+        var textCenterX = (newBounds[0] + newBounds[2]) / 2;
+        var textCenterY = (newBounds[1] + newBounds[3]) / 2;
+
+        var flameCenterX = (fb[0] + fb[2]) / 2;
+        var flameCenterY = (fb[1] + fb[3]) / 2;
+
+        text.translate(
+            flameCenterX - textCenterX,
+            flameCenterY - textCenterY
+        );
+
+        alert("Logo Text transformed to fit the Flame layer.");
+    }
 }
